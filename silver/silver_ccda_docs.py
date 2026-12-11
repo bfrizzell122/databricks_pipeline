@@ -12,9 +12,14 @@
 # MAGIC     - Problems -> root="2.16.840.1.113883.10.20.22.2.5.1
 # MAGIC
 # MAGIC # Improvements
-# MAGIC 1. In a brief search for Python libraries to parse CCDA XML documents, I did not find any that were production-grade. The ones I found were no longer supported or still in development. I assume that there are libraries available that could make parsing easier and more reliable, but the time constraints of this project did not allow me to find them. With that said, future improvements would include utilizing a more robust parsing framework and becoming more familiar with CCDA XML document structure in order to reliably capture all available data points.
+# MAGIC 1. In a brief search for Python libraries to parse CCDA XML documents, I did not find any that were production-grade. The ones I found were no 
+# longer supported or still in development. I assume that there are libraries available that could make parsing easier and more reliable, but the time 
+# constraints of this project did not allow me to find them. With that said, future improvements would include utilizing a more robust parsing framework 
+# and becoming more familiar with CCDA XML document structure in order to reliably capture all available data points.
 # MAGIC 2. Apply for data quality checks based on CCDA XML field value expectations, if possible.
-# MAGIC 3. When writing tables, I'd prefer to do incremental updates. If the source data doesn't change, I would do append only updates using checkpoints and writeStream. If the source data could change, then a MERGE statement would be more appropriate.
+# MAGIC 3. When writing tables, I'd prefer to do incremental updates and not overwrites. Because the silver layer is also append only, I would do a anti-join 
+# with bronze as the source and silver as the target to identify which records in bronze do not exist in silver and load those. This mechanism also provides 
+# a low-level deduping function in case duplicate CCDA files were loaded into bronze.
 
 # COMMAND ----------
 
@@ -401,7 +406,7 @@ parse_ccda_udf = udf(lambda xml: parse_ccda(xml),
 
 df_ccda_docs = (spark.table(f"{catalog}.{db_bronze}.{table}")).join(spark.table(f"{catalog}.{db_silver}.ccda_docs_patient"), on="document_id", how="left_anti") ###NEW
 
-display(df_ccda_docs)
+# display(df_ccda_docs)
 
 df_ccda_parsed = (df_ccda_docs
     .withColumn("parsed", parse_ccda_udf(col("xml_string")))
